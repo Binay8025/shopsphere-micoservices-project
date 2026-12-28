@@ -25,9 +25,7 @@ jobs:
           - user-service
           - product-service
           - order-service
-          - payment-service
-          - inventory-service
-          - notification-service
+          - frontend
 
     steps:
       # Step 1: Download source code
