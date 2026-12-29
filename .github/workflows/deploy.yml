@@ -1,15 +1,15 @@
-name: ShopSphere CI/CD
+#name: ShopSphere CI/CD
 
 #on:
   #push:
    # branches:
       #- main
 
-jobs:
+#jobs:
   shopsphere-deploy:
     runs-on: ubuntu-latest
 
-    steps:
+    #steps:
       # 1️⃣ Checkout
       - name: Checkout Code
         uses: actions/checkout@v3
