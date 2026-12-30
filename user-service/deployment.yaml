@@ -44,7 +44,7 @@ spec:
       containers:
         - name: user-service
 
-          image: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payment-service:v1.0.0
+          image: 260735202111.dkr.ecr.ap-south-1.amazonaws.com/user-service:bf8750e91c0039e4427883381bb176cd8391a25c
 
           imagePullPolicy: IfNotPresent
 
