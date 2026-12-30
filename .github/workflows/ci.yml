@@ -32,9 +32,8 @@ jobs:
       matrix:
         service:
           - user-service
-          
-          
-          
+          - order-service
+          - product-service
 
     steps:
       # Step 1: Download source code
