@@ -65,7 +65,7 @@ jobs:
       - name: Build Docker image
         run: |
           docker build \
-            -t shopsphere/${{ matrix.service }}:${{ github.sha }} \
+            -t ${{ matrix.service }}:${{ github.sha }} \
             -f ${{ matrix.service }}/Dockerfile \
             ${{ matrix.service }}
           
@@ -97,7 +97,7 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker tag \
-            shopsphere/${{ matrix.service }}:$IMAGE_TAG \
+            ${{ matrix.service }}:$IMAGE_TAG \
             $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
 
        # Step 9: Push Docker image to ECR
