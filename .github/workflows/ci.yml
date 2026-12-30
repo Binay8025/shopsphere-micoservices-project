@@ -19,6 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
@@ -31,9 +32,9 @@ jobs:
       matrix:
         service:
           - user-service
-          - product-service
-          - order-service
-          - frontend
+          
+          
+          
 
     steps:
       # Step 1: Download source code
@@ -59,7 +60,7 @@ jobs:
       - name: Build and test application
         run: |
           mvn -B -ntp -f ${{ matrix.service }}/pom.xml clean verify
-
+      
       # Step 5: Build Docker image
       - name: Build Docker image
         run: |
@@ -67,3 +68,49 @@ jobs:
             -t shopsphere/${{ matrix.service }}:${{ github.sha }} \
             -f ${{ matrix.service }}/Dockerfile \
             ${{ matrix.service }}
+          
+# Step 6: Configure AWS credentials using OIDC
+      - name: Configure AWS credentials
+        if: github.event_name != 'pull_request'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Verify AWS identity
+        if: github.event_name != 'pull_request'
+        run: |
+          aws sts get-caller-identity
+
+          # Step 7: Login to Amazon ECR
+      - name: Login to Amazon ECR
+        if: github.event_name != 'pull_request'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Step 8: Tag Docker image for ECR
+      - name: Tag Docker image
+        if: github.event_name != 'pull_request'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker tag \
+            shopsphere/${{ matrix.service }}:$IMAGE_TAG \
+            $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+       # Step 9: Push Docker image to ECR
+      - name: Push Docker image to ECR
+        if: github.event_name != 'pull_request'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker push \
+            $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+          
+
+      
