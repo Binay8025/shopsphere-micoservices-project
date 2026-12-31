@@ -1,7 +1,11 @@
 spring:
   application:
     name: user-service
-    # datasource:
+    datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
     #   type: com.zaxxer.hikari.HikariDataSource
     #   hikari:
     #     initialization-fail-timeout: 60000
