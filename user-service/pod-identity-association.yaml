@@ -1,0 +1,6 @@
+aws eks create-pod-identity-association \
+  --cluster-name production-eks \
+  --namespace production \
+  --service-account user-service-sa \
+  --role-arn arn:aws:iam::260735202111:role/user-service-secrets-role \
+  --region ap-south-1 

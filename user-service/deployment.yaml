@@ -44,9 +44,9 @@ spec:
       containers:
         - name: user-service
 
-          image: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payment-service:v1.0.0
+          image: 260735202111.dkr.ecr.ap-south-1.amazonaws.com/user-service:bf8750e91c0039e4427883381bb176cd8391a25c
 
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
 
           ports:
             - name: http
@@ -58,8 +58,11 @@ spec:
                 name: user-service-config
 
           volumeMounts:
+            - name: tmp-volume
+              mountPath: /tmp
+
             - name: aws-secrets
-              mountPath: /mnt/secrets
+              mountPath: /mnt/secrets-store
               readOnly: true
 
           resources:
@@ -106,6 +109,9 @@ spec:
                 - ALL
 
       volumes:
+        - name: tmp-volume
+          emptyDir: {}
+
         - name: aws-secrets
           csi:
             driver: secrets-store.csi.k8s.io

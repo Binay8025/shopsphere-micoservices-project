@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+    name: ecr-pull-test
+spec:
+ restartPolicy: Never
+ containers:
+    - name: user-service
+      image: 260735202111.dkr.ecr.ap-south-1.amazonaws.com/user-service:bf8750e91c0039e4427883381bb176cd8391a25c
+      imagePullPolicy: Always
+      command: ["sh", "-c", "sleep 300"]
