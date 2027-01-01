@@ -1,0 +1,119 @@
+
+name: ShopSphere Frontend CI Pipeline
+
+# Manual execution only
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  frontend-build:
+    name: Frontend Build, Scan & Publish
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # Step 1: Checkout ONLY frontend directory
+      - name: Checkout frontend source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            frontend
+          sparse-checkout-cone-mode: true
+
+      # Step 2: Setup Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Step 3: Setup Java for SonarScanner
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Step 4: Verify versions
+      - name: Check Node and npm versions
+        run: |
+          node --version
+          npm --version
+
+      # Step 5: Install frontend dependencies
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install --legacy-peer-deps
+
+      # Step 6: Run ESLint
+      - name: Run frontend lint
+        working-directory: frontend
+        run: npm run lint
+
+      # Step 7: Build React application
+      - name: Build frontend application
+        working-directory: frontend
+        run: npm run build
+
+      # Step 8: SonarQube Cloud scan
+      - name: SonarQube Frontend Scan
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: frontend
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=shopsphere-frontend
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/**
+            -Dsonar.qualitygate.wait=true
+
+      # Step 9: Build frontend Docker image
+      - name: Build frontend Docker image
+        run: |
+          docker build \
+            -t frontend:${{ github.sha }} \
+            -f frontend/Dockerfile \
+            frontend
+
+      # Step 10: Configure AWS credentials using OIDC
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Step 11: Verify AWS identity
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      # Step 12: Login to Amazon ECR
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Step 13: Tag frontend Docker image
+      - name: Tag frontend image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_FRONTEND }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker tag \
+            frontend:$IMAGE_TAG \
+            $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+      # Step 14: Push frontend image to ECR
+      - name: Push frontend image to ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_FRONTEND }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker push \
+            $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
