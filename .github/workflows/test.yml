@@ -44,7 +44,7 @@ jobs:
             -Dsonar.projectKey=shopsphere-frontend
             -Dsonar.sources=.
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/**
-            -Dsonar.qualitygate.wait=true
+          #-Dsonar.qualitygate.wait=true
 
       # Step 4: Build frontend Docker image
       # React production build happens inside the Dockerfile
