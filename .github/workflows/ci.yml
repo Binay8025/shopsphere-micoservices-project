@@ -2,43 +2,36 @@
 name: ShopSphere CI Pipeline
 
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - 'user-service/**'
-      - '.github/workflows/**'
-
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - 'user-service/**'
-      - '.github/workflows/**'
-
   workflow_dispatch:
-
+   
 permissions:
   id-token: write
   contents: read
 
 jobs:
   build-and-test:
-    name: Build ${{ matrix.service }}
+    name: Build, Test & Scan ${{ matrix.service }}
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        service:
-          - user-service
-          - order-service
-          - product-service
+        include:
+          - service: user-service
+            sonar_project_key: Binay8025_shopsphere-micoservices-project
+
+          - service: order-service
+            sonar_project_key: shopsphere-order-service
+
+          - service: product-service
+            sonar_project_key: shopsphere-product-service
 
     steps:
       # Step 1: Download source code
       - name: Checkout source code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # Step 2: Install Java
       - name: Setup Java
@@ -55,10 +48,20 @@ jobs:
           java -version
           mvn -version
 
-      # Step 4: Build and run tests
-      - name: Build and test application
+      # Step 4: Build, Test and SonarQube Analysis
+      - name: Build, Test and SonarQube Scan
+        working-directory: ./${{ matrix.service }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ matrix.sonar_project_key }}
         run: |
-          mvn -B -ntp -f ${{ matrix.service }}/pom.xml clean verify
+          mvn -B -ntp clean verify \
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.region=us \
+            -Dsonar.qualitygate.wait=true
       
       # Step 5: Build Docker image
       - name: Build Docker image
